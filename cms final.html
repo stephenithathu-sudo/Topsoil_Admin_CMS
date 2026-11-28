@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Topsoil Paving CMS</title>
+<style>
+  :root {
+    --red: #CC2200;
+    --red-dark: #aa1b00;
+    --bg: #f5f5f5;
+    --white: #ffffff;
+    --sidebar-bg: #1a1a1a;
+    --sidebar-text: #ccc;
+    --sidebar-active: #CC2200;
+    --border: #e0e0e0;
+    --text: #222;
+    --text-muted: #888;
+    --success: #2d9d5f;
+    --warning: #e6a817;
+    --danger: #CC2200;
+    --shadow: 0 2px 8px rgba(0,0,0,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
+
+  /* ── LOGIN SCREEN ── */
+  #login-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; background: var(--bg);
+  }
+  .login-card {
+    background: var(--white); border-radius: 12px; padding: 48px 40px;
+    width: 100%; max-width: 420px; box-shadow: var(--shadow);
+  }
+  .login-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+  .login-logo .logo-image {
+    height: 44px; width: auto; max-width: 160px; object-fit: contain; display: block;
+  }
+  .login-logo h1 { font-size: 20px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .login-logo span { font-size: 12px; color: var(--text-muted); display: block; }
+  .login-card h2 { font-size: 22px; margin-bottom: 8px; }
+  .login-card p { color: var(--text-muted); margin-bottom: 28px; font-size: 14px; }
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 10px 14px; border: 1.5px solid var(--border);
+    border-radius: 7px; font-size: 14px; transition: border-color 0.2s;
+    background: var(--white); color: var(--text);
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none; border-color: var(--red);
+  }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 10px 20px; border: none; border-radius: 7px;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s;
+  }
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-primary:hover { background: var(--red-dark); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-secondary { background: #eee; color: var(--text); }
+  .btn-secondary:hover { background: #ddd; }
+  .btn-danger { background: #fff0f0; color: var(--danger); border: 1px solid #fcc; }
+  .btn-danger:hover { background: #ffe5e5; }
+  .btn-sm { padding: 6px 13px; font-size: 13px; }
+  .btn-full { width: 100%; justify-content: center; }
+  .login-error { color: var(--danger); font-size: 13px; margin-top: 10px; display: none; }
+
+  /* ── APP LAYOUT ── */
+  #app { display: none; height: 100vh; }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 240px; height: 100vh;
+    background: var(--sidebar-bg); display: flex; flex-direction: column;
+    overflow-y: auto; z-index: 100;
+  }
+  .sidebar-brand {
+    padding: 20px 20px 16px; border-bottom: 1px solid #333;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .sidebar-brand .logo-image {
+    height: 32px; width: auto; max-width: 104px; object-fit: contain; flex-shrink: 0;
+  }
+  .sidebar-brand h2 { font-size: 14px; color: #fff; font-weight: 700; line-height: 1.3; }
+  .sidebar-brand span { font-size: 11px; color: #888; }
+  nav { flex: 1; padding: 16px 0; }
+  nav a {
+    display: flex; align-items: center; gap: 10px; padding: 11px 20px;
+    color: var(--sidebar-text); text-decoration: none; font-size: 14px;
+    font-weight: 500; transition: 0.15s; border-left: 3px solid transparent;
+  }
+  nav a:hover { color: #fff; background: rgba(255,255,255,0.05); }
+  nav a.active { color: #fff; background: rgba(204,34,0,0.15); border-left-color: var(--red); }
+  nav a .icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-footer {
+    padding: 16px 20px; border-top: 1px solid #333;
+  }
+  .sidebar-footer .admin-info { font-size: 12px; color: #888; margin-bottom: 10px; }
+  .sidebar-footer .admin-info span { color: #ccc; display: block; font-size: 13px; font-weight: 600; }
+  .main-content {
+    margin-left: 240px; min-height: 100vh; display: flex; flex-direction: column;
+  }
+  .topbar {
+    background: var(--white); border-bottom: 1px solid var(--border);
+    padding: 14px 28px; display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar h1 { font-size: 18px; font-weight: 700; }
+  .page-content { padding: 28px; flex: 1; }
+
+  /* ── STATS CARDS ── */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr));
+    gap: 16px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--white); border-radius: 10px; padding: 20px;
+    box-shadow: var(--shadow); border-left: 4px solid var(--red);
+  }
+  .stat-card .label { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-card .value { font-size: 28px; font-weight: 800; color: var(--text); margin-top: 4px; }
+  .stat-card .sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px;
+  }
+  .section-header h2 { font-size: 17px; font-weight: 700; }
+
+  /* ── TABLE ── */
+  .table-wrap { background: var(--white); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: #fafafa; }
+  th { padding: 12px 16px; text-align: left; font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafafa; }
+  .product-img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--bg); }
+  .product-img-placeholder {
+    width: 44px; height: 44px; border-radius: 6px; background: var(--bg);
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+  }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+  }
+  .badge-active { background: #e8f7ee; color: var(--success); }
+  .badge-inactive { background: #f5f5f5; color: var(--text-muted); }
+  .badge-new { background: #fff3cd; color: #856404; }
+  .badge-contacted { background: #cce5ff; color: #004085; }
+  .badge-quoted { background: #d4edda; color: #155724; }
+  .badge-converted { background: #d1ecf1; color: #0c5460; }
+  .badge-closed { background: #f5f5f5; color: #888; }
+  .actions { display: flex; gap: 6px; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45); z-index: 200;
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white); border-radius: 12px; padding: 28px;
+    width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.25);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-header h3 { font-size: 16px; font-weight: 700; }
+  .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-muted); line-height: 1; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px; }
+
+  /* ── IMAGE UPLOAD ── */
+  .upload-area {
+    border: 2px dashed var(--border); border-radius: 8px;
+    padding: 20px; text-align: center; cursor: pointer; transition: 0.2s;
+    position: relative;
+  }
+  .upload-area:hover, .upload-area.dragover { border-color: var(--red); background: #fff5f3; }
+  .upload-area input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-area .upload-icon { font-size: 28px; margin-bottom: 6px; }
+  .upload-area p { font-size: 13px; color: var(--text-muted); }
+  .upload-area .supported { font-size: 12px; color: #bbb; margin-top: 4px; }
+  .media-dropzone {
+    border: 2px dashed var(--border); border-radius: 8px; padding: 18px;
+    text-align: center; cursor: pointer; transition: 0.2s; background: #fafafa;
+  }
+  .media-dropzone:hover, .media-dropzone.dragover {
+    border-color: var(--red); background: #fff5f3;
+  }
+  .media-dropzone:focus-visible { outline: 3px solid rgba(204,34,0,0.25); outline-offset: 2px; }
+  .media-dropzone p { font-size: 13px; color: var(--text-muted); }
+  .media-dropzone .supported { font-size: 12px; color: #888; margin-top: 5px; }
+  .media-preview {
+    display: none; width: 100%; max-height: 220px; margin-top: 10px;
+    border: 1px solid var(--border); border-radius: 6px; object-fit: contain;
+    background: #111;
+  }
+  .media-file-name { margin-top: 8px; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+  .media-upload-status { min-height: 18px; margin-top: 8px; font-size: 12px; color: var(--text-muted); }
+  .upload-preview {
+    margin-top: 10px; display: none;
+    width: 100%; max-height: 180px; object-fit: cover;
+    border-radius: 6px; border: 1px solid var(--border);
+  }
+  .upload-progress { margin-top: 10px; display: none; }
+  .progress-bar {
+    height: 4px; background: var(--border); border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--red); width: 0%; transition: width 0.3s;
+  }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    background: #222; color: #fff; padding: 12px 20px; border-radius: 8px;
+    font-size: 14px; display: none; max-width: 320px; box-shadow: var(--shadow);
+    border-left: 4px solid var(--red);
+  }
+  #toast.success { border-left-color: var(--success); }
+  #toast.error { border-left-color: var(--danger); }
+
+  /* ── MISC ── */
+  .loading { text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+  .empty-state .empty-icon { font-size: 42px; margin-bottom: 12px; }
+  .row { display: flex; gap: 14px; }
+  .row .form-group { flex: 1; }
+  .api-url-note { font-size: 12px; color: var(--text-muted); margin-bottom: 20px; background: #f9f9f9; border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; }
+  .api-url-note code { font-family: monospace; color: var(--red); }
+  .page { display: none; }
+  .page.active { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════ LOGIN ══ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <img
+        src="/assets/images/topsoil-logo.png"
+        onerror="this.onerror=null;this.src='../topsoil-website/topsoil-website/public/assets/images/topsoil-logo.png'"
+        alt="Topsoil Engineering"
+        class="logo-image"
+        width="600" height="200"
+      >
+      <div>
+        <h1>Topsoil Paving</h1>
+        <span>Engineering & Construction</span>
+      </div>
+    </div>
+    <h2>Admin Login</h2>
+    <p>Sign in to manage products, projects and enquiries.</p>
+    <form id="login-form">
+      <div class="form-group">
+        <label>Email address</label>
+        <input type="email" id="login-email" placeholder="admin@topsoilpaving.co.ke" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••" required>
+      </div>
+      <div id="login-error" class="login-error"></div>
+      <button type="submit" class="btn btn-primary btn-full" id="login-btn">Sign In</button>
+    </form>
+    <div class="api-url-note" style="margin-top:20px;">
+      API: <code id="api-url-display"></code>
+      <br><small>The CMS connects to the API on this site.</small>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ APP ══ -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <img
+        src="/assets/images/topsoil-logo-white.png"
+        onerror="this.onerror=null;this.src='../topsoil-website/topsoil-website/public/assets/images/topsoil-logo-white.png'"
+        alt="Topsoil Engineering"
+        class="logo-image"
+        width="600" height="200"
+      >
+      <div>
+        <h2>Topsoil CMS</h2>
+        <span>Admin Panel</span>
+      </div>
+    </div>
+    <nav>
+      <a href="#" class="active" data-page="dashboard"><span class="icon">📊</span> Dashboard</a>
+      <a href="#" data-page="products"><span class="icon">🧱</span> Products</a>
+      <a href="#" data-page="projects"><span class="icon">🏗️</span> Projects</a>
+      <a href="#" data-page="enquiries"><span class="icon">📩</span> Enquiries <span id="enquiry-badge" style="margin-left:auto;background:#CC2200;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;display:none;"></span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-info">Logged in as<span id="admin-email">admin</span></div>
+      <button class="btn btn-secondary btn-sm btn-full" onclick="logout()">Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <div class="topbar">
+      <h1 id="page-title">Dashboard</h1>
+      <div style="font-size:13px;color:var(--text-muted);">Topsoil Paving CMS</div>
+    </div>
+    <div class="page-content">
+
+      <!-- DASHBOARD -->
+      <div id="page-dashboard" class="page active">
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card"><div class="label">Products</div><div class="value" id="s-products">—</div></div>
+          <div class="stat-card"><div class="label">Active Products</div><div class="value" id="s-active">—</div></div>
+          <div class="stat-card"><div class="label">Projects</div><div class="value" id="s-projects">—</div></div>
+          <div class="stat-card"><div class="label">New Enquiries</div><div class="value" id="s-enquiries">—</div><div class="sub">Needs attention</div></div>
+        </div>
+        <div class="section-header"><h2>Recent Enquiries</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Phone</th><th>Service</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody id="recent-enquiries-tbody"><tr><td colspan="5" class="loading">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PRODUCTS -->
+      <div id="page-products" class="page">
+        <div class="section-header">
+          <h2>Products</h2>
+          <button class="btn btn-primary" onclick="openProductModal()">+ Add Product</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Image_url><th>Name</th><th>Category</th><th>Price</th><th>Measurement</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="products-tbody"><tr><td colspan="7" class="loading">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PROJECTS -->
+      <div id="page-projects" class="page">
+        <div class="section-header">
+          <h2>Projects</h2>
+          <button class="btn btn-primary" onclick="openProjectModal()">+ Add Project</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Image</th><th>Title</th><th>Type</th><th>Location</th><th>Featured</th><th>Actions</th></tr></thead>
+            <tbody id="projects-tbody"><tr><td colspan="6" class="loading">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ENQUIRIES -->
+      <div id="page-enquiries" class="page">
+        <div class="section-header"><h2>Enquiries</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Service</th><th>Location</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody id="enquiries-tbody"><tr><td colspan="8" class="loading">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /app -->
+
+<!-- ════════════════════════════════════════════════════════ MODALS ══ -->
+
+<!-- Product Modal -->
+<div id="product-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="product-modal-title">Add Product</h3>
+      <button class="modal-close" onclick="closeModal('product-modal')">×</button>
+    </div>
+    <form id="product-form">
+      <input type="hidden" id="product-id">
+      <div class="row">
+        <div class="form-group">
+          <label>Product Name *</label>
+          <input type="text" id="p-name" required placeholder="e.g. Kerb Stones">
+        </div>
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="p-category" required>
+            <option value="">Select…</option>
+            <option value="blocks">Blocks</option>
+            <option value="kerb">Kerb</option>
+            <option value="services">Services</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label>Tag</label>
+          <input type="text" id="p-tag" placeholder="e.g. Paving Blocks">
+        </div>
+        <div class="form-group">
+          <label>Emoji Icon</label>
+          <input type="text" id="p-emoji" placeholder="🧱" maxlength="5">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="p-description" placeholder="Brief product description…"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="p-image-file">Product image</label>
+        <div class="media-dropzone" id="p-image-dropzone" role="button" tabindex="0"
+             aria-label="Choose or drop a product image">
+          <strong>Browse or drag and drop an image</strong>
+          <p>Choose an image from your device or drop it here.</p>
+          <div class="supported">JPEG, PNG, WEBP or GIF · max 10 MB</div>
+        </div>
+        <input type="file" id="p-image-file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" hidden>
+        <img id="p-image-preview" class="media-preview" alt="Product image preview">
+        <div id="p-image-file-name" class="media-file-name"></div>
+        <div id="p-image-upload-status" class="media-upload-status" role="status"></div>
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label>Price (display)</label>
+          <input type="text" id="p-price" placeholder="From KES 1,500/m²">
+        </div>
+        <div class="form-group">
+          <label>Measurement</label>
+          <input type="text" id="p-measurement" placeholder="Per m²">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="p-active">
+          <option value="true">Active (visible on website)</option>
+          <option value="false">Inactive (hidden)</option>
+        </select>
+      </div>
+    </form>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('product-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProduct()" id="product-save-btn">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- Image Upload Modal -->
+<div id="image-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="image-modal-title">Upload Image</h3>
+      <button class="modal-close" onclick="closeModal('image-modal')">×</button>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">
+      Image uploads go directly to <strong>Cloudinary</strong> via the API.
+      The CDN URL and timestamp are saved to <strong>Supabase</strong> as metadata.
+    </p>
+    <div class="upload-area" id="upload-area">
+      <input type="file" id="upload-file-input" accept="image/jpeg,image/png,image/webp,image/gif,.gif">
+      <div class="upload-icon">🖼️</div>
+      <p>Click to browse or drag & drop</p>
+      <div class="supported">JPEG, PNG, WEBP — max 10 MB</div>
+    </div>
+    <img id="upload-preview" class="upload-preview" alt="Preview">
+    <div class="upload-progress" id="upload-progress">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;" id="upload-status-text">Uploading to Cloudinary…</div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('image-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="uploadImage()" id="upload-btn">Upload to Cloudinary</button>
+    </div>
+  </div>
+</div>
+
+<!-- Project Modal -->
+<div id="project-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="project-modal-title">Add Project</h3>
+      <button class="modal-close" onclick="closeModal('project-modal')">×</button>
+    </div>
+    <form id="project-form">
+      <input type="hidden" id="project-id">
+      <div class="form-group">
+        <label>Project Title *</label>
+        <input type="text" id="pr-title" required placeholder="e.g. Karen Driveway Paving">
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label>Project Type</label>
+          <input type="text" id="pr-type" placeholder="Driveway Paving">
+        </div>
+        <div class="form-group">
+          <label>Location</label>
+          <input type="text" id="pr-location" placeholder="Karen, Nairobi">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="pr-description" placeholder="Brief project description…"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="pr-image-file">Project image</label>
+        <div class="media-dropzone" id="pr-image-dropzone" role="button" tabindex="0"
+             aria-label="Choose or drop a project image">
+          <strong>Browse or drag and drop an image</strong>
+          <p>Choose a project image from your device or drop it here.</p>
+          <div class="supported">JPEG, PNG, WEBP or GIF · max 10 MB</div>
+        </div>
+        <input type="file" id="pr-image-file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" hidden>
+        <img id="pr-image-preview" class="media-preview" alt="Project image preview">
+        <div id="pr-image-file-name" class="media-file-name"></div>
+        <div id="pr-image-upload-status" class="media-upload-status" role="status"></div>
+      </div>
+      <div class="form-group">
+        <label>Video URL (YouTube/Vimeo embed)</label>
+        <input type="url" id="pr-video" placeholder="https://www.youtube.com/embed/abc123">
+      </div>
+      <div class="form-group">
+        <label for="pr-video-file">Raw project video</label>
+        <div class="media-dropzone" id="pr-video-dropzone" role="button" tabindex="0"
+             aria-label="Choose or drop a project video">
+          <strong>Browse or drag and drop a video</strong>
+          <p>Choose a video from your device or drop it here.</p>
+          <div class="supported">MP4, WebM or MOV · max 100 MB</div>
+        </div>
+        <input type="file" id="pr-video-file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" hidden>
+        <video id="pr-video-preview" class="media-preview" controls playsinline></video>
+        <div id="pr-video-file-name" class="media-file-name"></div>
+        <div id="pr-video-upload-status" class="media-upload-status" role="status"></div>
+      </div>
+      <div class="form-group">
+        <label>Featured on homepage?</label>
+        <select id="pr-featured">
+          <option value="false">No</option>
+          <option value="true">Yes — show in homepage carousel</option>
+        </select>
+      </div>
+    </form>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('project-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProject()" id="project-save-btn">Save Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- Enquiry Detail Modal -->
+<div id="enquiry-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Enquiry Details</h3>
+      <button class="modal-close" onclick="closeModal('enquiry-modal')">×</button>
+    </div>
+    <div id="enquiry-detail"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('enquiry-modal')">Close</button>
+      <select id="enquiry-status-select" style="padding:8px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:14px;">
+        <option value="new">New</option>
+        <option value="contacted">Contacted</option>
+        <option value="quoted">Quoted</option>
+        <option value="converted">Converted</option>
+        <option value="closed">Closed</option>
+      </select>
+      <button class="btn btn-primary" onclick="updateEnquiryStatus()" id="enquiry-status-btn">Update Status</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// CONFIGURATION
+// The CMS and API are served from the same origin.
+// ══════════════════════════════════════════════════════════════════════════════
+const API_BASE = '';
+
+document.getElementById('api-url-display').textContent = window.location.origin;
+
+// ══════════════════════════════════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════════════════════════════════
+let token = localStorage.getItem('cms_token') || null;
+let adminEmail = localStorage.getItem('cms_email') || '';
+let currentUploadTarget = null; // {type: 'product'|'project', id: number}
+let currentEnquiryId = null;
+let selectedProductImage = null;
+let selectedProjectImage = null;
+let selectedProjectVideo = null;
+let productImagePreviewUrl = null;
+let projectImagePreviewUrl = null;
+let projectVideoPreviewUrl = null;
+let uploadPreviewUrl = null;
+
+async function apiFetch(path, opts = {}) {
+  const { extraHeaders = {}, headers: requestHeaders = {}, ...requestOptions } = opts;
+  const isFormData = requestOptions.body instanceof FormData;
+  const headers = {
+    'Authorization': `Bearer ${token}`,
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    ...requestHeaders,
+    ...extraHeaders,
+  };
+  const res = await fetch(API_BASE + path, { ...requestOptions, headers });
+  if (res.status === 401) { logout(); return null; }
+  return res;
+}
+
+function validateMediaFile(file, kind) {
+  const isVideo = kind === 'video';
+  const allowedTypes = !isVideo
+    ? ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+    : ['video/mp4', 'video/webm', 'video/quicktime'];
+  const allowedExtensions = !isVideo
+    ? ['.jpg', '.jpeg', '.png', '.webp', '.gif']
+    : ['.mp4', '.webm', '.mov'];
+  const maxBytes = isVideo ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
+  const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+
+  if (!allowedExtensions.includes(extension) ||
+      (file.type && !allowedTypes.includes(file.type) && file.type !== 'application/octet-stream')) {
+    return isVideo
+      ? 'Choose an MP4, WebM or MOV video.'
+      : 'Choose a JPEG, PNG, WEBP or GIF image.';
+  }
+  if (file.size > maxBytes) {
+    return isVideo ? 'Videos must be 100 MB or smaller.' : 'Images must be 10 MB or smaller.';
+  }
+  if (file.size === 0) return 'The selected file is empty.';
+  return '';
+}
+
+function selectMediaFile(kind, file) {
+  const error = validateMediaFile(file, kind);
+  const prefix = kind === 'video' ? 'pr-video' : kind === 'product-image' ? 'p-image' : 'pr-image';
+  const status = document.getElementById(`${prefix}-upload-status`);
+  if (error) {
+    clearMediaSelection(kind);
+    status.textContent = error;
+    status.style.color = 'var(--danger)';
+    return;
+  }
+
+  const preview = document.getElementById(`${prefix}-preview`);
+  const previousUrl = kind === 'video'
+    ? projectVideoPreviewUrl
+    : kind === 'product-image' ? productImagePreviewUrl : projectImagePreviewUrl;
+  if (previousUrl) URL.revokeObjectURL(previousUrl);
+
+  const previewUrl = URL.createObjectURL(file);
+  if (kind === 'product-image') {
+    selectedProductImage = file;
+    productImagePreviewUrl = previewUrl;
+  } else if (kind === 'video') {
+    selectedProjectVideo = file;
+    projectVideoPreviewUrl = previewUrl;
+  } else {
+    selectedProjectImage = file;
+    projectImagePreviewUrl = previewUrl;
+  }
+  preview.src = previewUrl;
+  preview.style.display = 'block';
+  document.getElementById(`${prefix}-file-name`).textContent =
+    `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+  status.textContent = 'Ready to upload when you save.';
+  status.style.color = 'var(--text-muted)';
+}
+
+function clearMediaSelection(kind) {
+  const prefix = kind === 'video' ? 'pr-video' : kind === 'product-image' ? 'p-image' : 'pr-image';
+  const previousUrl = kind === 'video'
+    ? projectVideoPreviewUrl
+    : kind === 'product-image' ? productImagePreviewUrl : projectImagePreviewUrl;
+  if (previousUrl) URL.revokeObjectURL(previousUrl);
+  if (kind === 'product-image') {
+    selectedProductImage = null;
+    productImagePreviewUrl = null;
+  } else if (kind === 'video') {
+    selectedProjectVideo = null;
+    projectVideoPreviewUrl = null;
+  } else {
+    selectedProjectImage = null;
+    projectImagePreviewUrl = null;
+  }
+  document.getElementById(`${prefix}-file`).value = '';
+  const preview = document.getElementById(`${prefix}-preview`);
+  preview.removeAttribute('src');
+  preview.style.display = 'none';
+  document.getElementById(`${prefix}-file-name`).textContent = '';
+  const status = document.getElementById(`${prefix}-upload-status`);
+  status.textContent = '';
+  status.style.color = 'var(--text-muted)';
+}
+
+function wireFileDropzone(zoneId, inputId, onFile) {
+  const zone = document.getElementById(zoneId);
+  const input = document.getElementById(inputId);
+  if (input.hidden) {
+    zone.addEventListener('click', () => input.click());
+    zone.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        input.click();
+      }
+    });
+  }
+  input.addEventListener('change', () => {
+    if (input.files[0]) onFile(input.files[0]);
+  });
+  ['dragenter', 'dragover'].forEach(eventName => {
+    zone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      zone.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'dragend', 'drop'].forEach(eventName => {
+    zone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      zone.classList.remove('dragover');
+    });
+  });
+  zone.addEventListener('drop', (event) => {
+    const file = event.dataTransfer.files[0];
+    if (!file) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    onFile(file);
+  });
+}
+
+function uploadFileToApi(path, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', `${API_BASE}${path}`);
+    request.setRequestHeader('Authorization', `Bearer ${token}`);
+    request.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    });
+    request.addEventListener('load', () => {
+      let response;
+      try {
+        response = JSON.parse(request.responseText);
+      } catch {
+        reject(new Error('The server returned an invalid upload response.'));
+        return;
+      }
+      if (request.status === 401 || request.status === 403) {
+        logout();
+        reject(new Error('Your session expired. Please sign in again.'));
+        return;
+      }
+      if (request.status < 200 || request.status >= 300) {
+        reject(new Error(response.detail || `Upload failed (${request.status}).`));
+        return;
+      }
+      resolve(response);
+    });
+    request.addEventListener('error', () => reject(new Error('Could not reach the upload server.')));
+    request.addEventListener('abort', () => reject(new Error('Upload was cancelled.')));
+    const body = new FormData();
+    body.append('file', file);
+    request.send(body);
+  });
+}
+
+wireFileDropzone('p-image-dropzone', 'p-image-file', file => selectMediaFile('product-image', file));
+wireFileDropzone('pr-image-dropzone', 'pr-image-file', file => selectMediaFile('project-image', file));
+wireFileDropzone('pr-video-dropzone', 'pr-video-file', file => selectMediaFile('video', file));
+wireFileDropzone('upload-area', 'upload-file-input', file => {
+  const error = validateMediaFile(file, 'image');
+  if (error) {
+    document.getElementById('upload-file-input').value = '';
+    toast(error, 'error');
+    return;
+  }
+  const preview = document.getElementById('upload-preview');
+  if (uploadPreviewUrl) URL.revokeObjectURL(uploadPreviewUrl);
+  uploadPreviewUrl = URL.createObjectURL(file);
+  preview.src = uploadPreviewUrl;
+  preview.style.display = 'block';
+});
+
+// Auto-login if token exists
+window.addEventListener('DOMContentLoaded', () => {
+  if (token) {
+    showApp();
+  }
+});
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value;
+  const pass  = document.getElementById('login-password').value;
+  const btn   = document.getElementById('login-btn');
+  const err   = document.getElementById('login-error');
+  err.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Signing in…';
+
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: pass }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      err.textContent = data.detail || 'Login failed. Check your credentials.';
+      err.style.display = 'block';
+      return;
+    }
+    token = data.access_token;
+    adminEmail = email;
+    localStorage.setItem('cms_token', token);
+    localStorage.setItem('cms_email', email);
+    showApp();
+  } catch {
+    err.textContent = 'Cannot reach the API server. Is it running?';
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+  }
+});
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('admin-email').textContent = adminEmail;
+  loadDashboard();
+}
+
+function logout() {
+  localStorage.removeItem('cms_token');
+  localStorage.removeItem('cms_email');
+  token = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════════════════════════
+document.querySelectorAll('nav a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const page = a.dataset.page;
+    document.querySelectorAll('nav a').forEach(x => x.classList.remove('active'));
+    a.classList.add('active');
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(`page-${page}`).classList.add('active');
+    document.getElementById('page-title').textContent =
+      page.charAt(0).toUpperCase() + page.slice(1);
+    if (page === 'dashboard') loadDashboard();
+    if (page === 'products')  loadProducts();
+    if (page === 'projects')  loadProjects();
+    if (page === 'enquiries') loadEnquiries();
+  });
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════════════════════════════
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = type;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 3500);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// MODAL HELPERS
+// ══════════════════════════════════════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════════════════════════
+async function loadDashboard() {
+  const res = await apiFetch('/api/dashboard');
+  if (!res || !res.ok) return;
+  const d = await res.json();
+  document.getElementById('s-products').textContent  = d.total_products;
+  document.getElementById('s-active').textContent    = d.active_products;
+  document.getElementById('s-projects').textContent  = d.total_projects;
+  document.getElementById('s-enquiries').textContent = d.new_enquiries;
+
+  // Badge on sidebar
+  const badge = document.getElementById('enquiry-badge');
+  if (d.new_enquiries > 0) {
+    badge.textContent = d.new_enquiries;
+    badge.style.display = 'inline';
+  } else {
+    badge.style.display = 'none';
+  }
+
+  const tbody = document.getElementById('recent-enquiries-tbody');
+  if (!d.recent_enquiries || d.recent_enquiries.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="loading">No enquiries yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = d.recent_enquiries.map(e => `
+    <tr>
+      <td>${e.name}</td>
+      <td>${e.phone || '—'}</td>
+      <td>${e.service || '—'}</td>
+      <td><span class="badge badge-${e.status}">${e.status}</span></td>
+      <td>${fmtDate(e.created_at)}</td>
+    </tr>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PRODUCTS
+// ══════════════════════════════════════════════════════════════════════════════
+async function loadProducts() {
+  const tbody = document.getElementById('products-tbody');
+  tbody.innerHTML = '<tr><td colspan="7" class="loading">Loading…</td></tr>';
+  const res = await apiFetch('/api/products?active_only=false');
+  if (!res || !res.ok) { tbody.innerHTML = '<tr><td colspan="7" class="loading">Failed to load.</td></tr>'; return; }
+  const data = await res.json();
+  if (!data.items.length) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🧱</div><p>No products yet. Add your first product!</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.items.map(p => `
+    <tr>
+      <td>${p.image_url
+        ? `<img src="${p.image_url}" class="product-img" alt="${p.name}">`
+        : `<div class="product-img-placeholder">${p.emoji || '🧱'}</div>`}</td>
+      <td><strong>${p.name}</strong>${p.tag ? `<br><small style="color:var(--text-muted)">${p.tag}</small>` : ''}</td>
+      <td>${p.category}</td>
+      <td>${p.price || '—'}</td>
+      <td>${p.measurement || '—'}</td>
+      <td><span class="badge badge-- ${p.is_active ? 'active' : 'inactive'}">${p.is_active ? 'green' : 'grey'} ${p.is_active ? 'Published':'Draft' }</span></td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-secondary btn-sm" onclick="editProduct(${p.id})">Edit</button>
+          <button class="btn btn-secondary btn-sm" onclick="openImageUpload('product',${p.id},'${p.name}')">📷 Image</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id},'${p.name}')">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openProductModal(product = null) {
+  clearMediaSelection('product-image');
+  document.getElementById('product-modal-title').textContent = product ? 'Edit Product' : 'Add Product';
+  document.getElementById('product-id').value    = product ? product.id : '';
+  document.getElementById('p-name').value        = product ? product.name : '';
+  document.getElementById('p-category').value    = product ? product.category : '';
+  document.getElementById('p-tag').value         = product ? (product.tag || '') : '';
+  document.getElementById('p-emoji').value       = product ? (product.emoji || '') : '';
+  document.getElementById('p-description').value = product ? (product.description || '') : '';
+  document.getElementById('p-price').value       = product ? (product.price || '') : '';
+  document.getElementById('p-measurement').value = product ? (product.measurement || '') : '';
+  document.getElementById('p-active').value      = product ? String(product.is_active) : 'true';
+  openModal('product-modal');
+}
+
+async function editProduct(id) {
+  const res = await apiFetch(`/api/products/${id}`);
+  if (!res || !res.ok) return;
+  openProductModal(await res.json());
+}
+
+async function saveProduct() {
+  const form = document.getElementById('product-form');
+  if (!form.reportValidity()) return;
+  const id = document.getElementById('product-id').value;
+  const btn = document.getElementById('product-save-btn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+
+  const body = {
+    name:        document.getElementById('p-name').value,
+    category:    document.getElementById('p-category').value,
+    tag:         document.getElementById('p-tag').value || null,
+    emoji:       document.getElementById('p-emoji').value || null,
+    description: document.getElementById('p-description').value || null,
+    price:       document.getElementById('p-price').value || null,
+    measurement: document.getElementById('p-measurement').value || null,
+    is_active:   document.getElementById('p-active').value === 'true',
+  };
+
+  try {
+    const res = await apiFetch(
+      id ? `/api/products/${id}` : '/api/products',
+      { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) }
+    );
+    if (!res || !res.ok) {
+      const error = await res?.json();
+      toast(error?.detail || 'Save failed', 'error');
+      return;
+    }
+
+    const savedProduct = await res.json();
+    const productId = id || savedProduct.id;
+    if (!productId) {
+      toast('Product was saved, but the API did not return its ID. Reload products before retrying.', 'error');
+      return;
+    }
+    document.getElementById('product-id').value = productId;
+    if (selectedProductImage) {
+      const status = document.getElementById('p-image-upload-status');
+      status.textContent = 'Uploading image…';
+      try {
+        await uploadFileToApi(`/api/products/${productId}/image`, selectedProductImage, percent => {
+          status.textContent = `Uploading image… ${percent}%`;
+        });
+      } catch (error) {
+        status.textContent = `Product saved. Image upload failed: ${error.message}`;
+        status.style.color = 'var(--danger)';
+        toast('Product saved, but image upload failed. Retry Save Product to upload it.', 'error');
+        return;
+      }
+    }
+    toast(id ? 'Product updated!' : 'Product created!');
+    clearMediaSelection('product-image');
+    closeModal('product-modal');
+    loadProducts();
+  } catch (error) {
+    toast(`Save failed: ${error.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Product';
+  }
+}
+
+async function deleteProduct(id, name) {
+  if (!confirm(`Delete "${name}"? This also removes the image from Cloudinary.`)) return;
+  const res = await apiFetch(`/api/products/${id}`, { method: 'DELETE' });
+  if (!res || !res.ok) { toast('Delete failed', 'error'); return; }
+  toast(`"${name}" deleted`);
+  loadProducts();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// IMAGE UPLOAD (Cloudinary via API)
+// ══════════════════════════════════════════════════════════════════════════════
+function openImageUpload(type, id, name) {
+  currentUploadTarget = { type, id };
+  document.getElementById('image-modal-title').textContent = `Upload Image — ${name}`;
+  document.getElementById('upload-file-input').value = '';
+  if (uploadPreviewUrl) URL.revokeObjectURL(uploadPreviewUrl);
+  uploadPreviewUrl = null;
+  document.getElementById('upload-preview').removeAttribute('src');
+  document.getElementById('upload-preview').style.display = 'none';
+  document.getElementById('upload-progress').style.display = 'none';
+  document.getElementById('progress-fill').style.width = '0%';
+  openModal('image-modal');
+}
+
+async function uploadImage() {
+  const fileInput = document.getElementById('upload-file-input');
+  if (!fileInput.files[0]) { toast('Please select a file first', 'error'); return; }
+
+  const { type, id } = currentUploadTarget;
+  const btn = document.getElementById('upload-btn');
+  const progress = document.getElementById('upload-progress');
+  const fill = document.getElementById('progress-fill');
+  const statusText = document.getElementById('upload-status-text');
+
+  btn.disabled = true; btn.textContent = 'Uploading…';
+  progress.style.display = 'block';
+  statusText.textContent = 'Uploading to Cloudinary via API…';
+
+  // Animate progress bar
+  let pct = 0;
+  const ticker = setInterval(() => {
+    pct = Math.min(pct + 8, 85);
+    fill.style.width = pct + '%';
+  }, 200);
+
+  const formData = new FormData();
+  formData.append('file', fileInput.files[0]);
+
+  try {
+    const res = await fetch(`${API_BASE}/api/${type}s/${id}/image`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
+      body: formData,
+    });
+
+    clearInterval(ticker);
+
+    if (!res.ok) {
+      const err = await res.json();
+      fill.style.width = '0%';
+      toast(err.detail || 'Upload failed', 'error');
+      return;
+    }
+
+    const data = await res.json();
+    fill.style.width = '100%';
+    statusText.textContent = '✅ Uploaded to Cloudinary — URL saved to Supabase';
+    toast('Image uploaded successfully!');
+    setTimeout(() => {
+      closeModal('image-modal');
+      type === 'product' ? loadProducts() : loadProjects();
+    }, 1200);
+  } catch (ex) {
+    clearInterval(ticker);
+    toast('Upload failed: ' + ex.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Upload to Cloudinary';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PROJECTS
+// ══════════════════════════════════════════════════════════════════════════════
+async function loadProjects() {
+  const tbody = document.getElementById('projects-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" class="loading">Loading…</td></tr>';
+  const res = await apiFetch('/api/projects?active_only=false');
+  if (!res || !res.ok) { tbody.innerHTML = '<tr><td colspan="6" class="loading">Failed to load.</td></tr>'; return; }
+  const data = await res.json();
+  if (!data.items.length) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🏗️</div><p>No projects yet.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.items.map(p => `
+    <tr>
+      <td>${p.image_url
+        ? `<img src="${p.image_url}" class="product-img" alt="${p.title}">`
+        : `<div class="product-img-placeholder">🏗️</div>`}</td>
+      <td><strong>${p.title}</strong></td>
+      <td>${p.project_type || '—'}</td>
+      <td>${p.location || '—'}</td>
+      <td><span class="badge ${p.is_featured ? 'badge-active' : 'badge-inactive'}">${p.is_featured ? 'Featured' : 'No'}</span></td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-secondary btn-sm" onclick="editProject(${p.id})">Edit</button>
+          <button class="btn btn-secondary btn-sm" onclick="openImageUpload('project',${p.id},'${p.title}')">📷 Image</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteProject(${p.id},'${p.title}')">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openProjectModal(project = null) {
+  clearMediaSelection('project-image');
+  clearMediaSelection('video');
+  document.getElementById('project-modal-title').textContent = project ? 'Edit Project' : 'Add Project';
+  document.getElementById('project-id').value    = project ? project.id : '';
+  document.getElementById('pr-title').value      = project ? project.title : '';
+  document.getElementById('pr-type').value       = project ? (project.project_type || '') : '';
+  document.getElementById('pr-location').value   = project ? (project.location || '') : '';
+  document.getElementById('pr-description').value = project ? (project.description || '') : '';
+  if (project?.image_url) {
+    document.getElementById('pr-image-preview').src = project.image_url;
+    document.getElementById('pr-image-preview').style.display = 'block';
+    document.getElementById('pr-image-file-name').textContent = 'Current project image';
+  }
+  document.getElementById('pr-video').value      = project ? (project.video_url || '') : '';
+  document.getElementById('pr-featured').value   = project ? String(project.is_featured) : 'false';
+  openModal('project-modal');
+}
+
+async function editProject(id) {
+  const res = await apiFetch(`/api/projects/${id}`);
+  if (!res || !res.ok) return;
+  openProjectModal(await res.json());
+}
+
+async function saveProject() {
+  const form = document.getElementById('project-form');
+  if (!form.reportValidity()) return;
+  const id = document.getElementById('project-id').value;
+  const btn = document.getElementById('project-save-btn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+
+  const body = {
+    title:        document.getElementById('pr-title').value,
+    project_type: document.getElementById('pr-type').value || null,
+    location:     document.getElementById('pr-location').value || null,
+    description:  document.getElementById('pr-description').value || null,
+    video_url:    document.getElementById('pr-video').value || null,
+    is_featured:  document.getElementById('pr-featured').value === 'true',
+  };
+
+  try {
+    const res = await apiFetch(
+      id ? `/api/projects/${id}` : '/api/projects',
+      { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) }
+    );
+    if (!res || !res.ok) {
+      const error = await res?.json();
+      toast(error?.detail || 'Save failed', 'error');
+      return;
+    }
+
+    const savedProject = await res.json();
+    const projectId = id || savedProject.id;
+    if (!projectId) {
+      toast('Project was saved, but the API did not return its ID. Reload projects before retrying.', 'error');
+      return;
+    }
+    document.getElementById('project-id').value = projectId;
+    if (selectedProjectImage) {
+      const status = document.getElementById('pr-image-upload-status');
+      status.textContent = 'Uploading image…';
+      try {
+        await uploadFileToApi(
+          `/api/projects/${projectId}/image`,
+          selectedProjectImage,
+          percent => { status.textContent = `Uploading image… ${percent}%`; }
+        );
+        clearMediaSelection('project-image');
+      } catch (error) {
+        status.textContent = `Project saved. Image upload failed: ${error.message}`;
+        status.style.color = 'var(--danger)';
+        toast('Project saved, but image upload failed. Retry Save Project to upload it.', 'error');
+        return;
+      }
+    }
+    if (selectedProjectVideo) {
+      const status = document.getElementById('pr-video-upload-status');
+      status.textContent = 'Uploading video…';
+      try {
+        const uploadedVideo = await uploadFileToApi(
+          `/api/projects/${projectId}/video`,
+          selectedProjectVideo,
+          percent => { status.textContent = `Uploading video… ${percent}%`; }
+        );
+        document.getElementById('pr-video').value = uploadedVideo.url;
+        clearMediaSelection('video');
+      } catch (error) {
+        status.textContent = `Project saved. Video upload failed: ${error.message}`;
+        status.style.color = 'var(--danger)';
+        toast('Project saved, but video upload failed. Retry Save Project to upload it.', 'error');
+        return;
+      }
+    }
+    toast(id ? 'Project updated!' : 'Project created!');
+    clearMediaSelection('project-image');
+    clearMediaSelection('video');
+    closeModal('project-modal');
+    loadProjects();
+  } catch (error) {
+    toast(`Save failed: ${error.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Project';
+  }
+}
+
+async function deleteProject(id, title) {
+  if (!confirm(`Delete "${title}"? This also removes the image from Cloudinary.`)) return;
+  const res = await apiFetch(`/api/projects/${id}`, { method: 'DELETE' });
+  if (!res || !res.ok) { toast('Delete failed', 'error'); return; }
+  toast(`"${title}" deleted`);
+  loadProjects();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ENQUIRIES
+// ══════════════════════════════════════════════════════════════════════════════
+async function loadEnquiries() {
+  const tbody = document.getElementById('enquiries-tbody');
+  tbody.innerHTML = '<tr><td colspan="8" class="loading">Loading…</td></tr>';
+  const res = await apiFetch('/api/enquiries');
+  if (!res || !res.ok) { tbody.innerHTML = '<tr><td colspan="8" class="loading">Failed to load.</td></tr>'; return; }
+  const data = await res.json();
+  if (!data.items.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📩</div><p>No enquiries yet.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.items.map(e => `
+    <tr>
+      <td><strong>${e.name}</strong></td>
+      <td>${e.phone || '—'}</td>
+      <td>${e.email || '—'}</td>
+      <td>${e.service || '—'}</td>
+      <td>${e.location || '—'}</td>
+      <td><span class="badge badge-${e.status}">${e.status}</span></td>
+      <td>${fmtDate(e.created_at)}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="viewEnquiry(${e.id})">View</button></td>
+    </tr>
+  `).join('');
+}
+
+async function viewEnquiry(id) {
+  const res = await apiFetch(`/api/enquiries/${id}`);
+  if (!res || !res.ok) return;
+  const e = await res.json();
+  currentEnquiryId = id;
+  document.getElementById('enquiry-status-select').value = e.status;
+  document.getElementById('enquiry-detail').innerHTML = `
+    <table style="width:100%;font-size:14px;border-collapse:collapse;">
+      <tr><td style="padding:8px 0;color:#888;width:120px;">Name</td><td><strong>${e.name}</strong></td></tr>
+      <tr><td style="padding:8px 0;color:#888;">Phone</td><td>${e.phone || '—'}</td></tr>
+      <tr><td style="padding:8px 0;color:#888;">Email</td><td>${e.email || '—'}</td></tr>
+      <tr><td style="padding:8px 0;color:#888;">Service</td><td>${e.service || '—'}</td></tr>
+      <tr><td style="padding:8px 0;color:#888;">Location</td><td>${e.location || '—'}</td></tr>
+      <tr><td style="padding:8px 0;color:#888;vertical-align:top;">Message</td><td>${e.message || '—'}</td></tr>
+      <tr><td style="padding:8px 0;color:#888;">Received</td><td>${fmtDate(e.created_at)}</td></tr>
+    </table>
+  `;
+  openModal('enquiry-modal');
+}
+
+async function updateEnquiryStatus() {
+  if (!currentEnquiryId) return;
+  const status = document.getElementById('enquiry-status-select').value;
+  const btn = document.getElementById('enquiry-status-btn');
+  btn.disabled = true; btn.textContent = 'Updating…';
+  const res = await apiFetch(`/api/enquiries/${currentEnquiryId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+  btn.disabled = false; btn.textContent = 'Update Status';
+  if (!res || !res.ok) { toast('Update failed', 'error'); return; }
+  toast('Status updated!');
+  closeModal('enquiry-modal');
+  loadEnquiries();
+  loadDashboard();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════════════════════════════
+function fmtDate(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString('en-KE', {
+    day: '2-digit', month: 'short', year: 'numeric',
+  });
+}
+</script>
+</body>
+</html>
