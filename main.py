@@ -121,4 +121,7 @@ async def global_error_handler(request, exc):
     )
 
 
-app.mount("/", StaticFiles(directory=WEBSITE_PUBLIC, html=True), name="website")
+if WEBSITE_PUBLIC.is_dir():
+    app.mount("/", StaticFiles(directory=WEBSITE_PUBLIC, html=True), name="website")
+else:
+    logger.warning("Website directory %s not found; public site not mounted", WEBSITE_PUBLIC)
